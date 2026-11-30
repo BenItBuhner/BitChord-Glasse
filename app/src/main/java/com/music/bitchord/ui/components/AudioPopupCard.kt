@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.pageFling
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -81,7 +83,7 @@ internal fun AudioPopupCard(
                 Box(
                     modifier = Modifier
                         .heightIn(max = POPUP_CONTENT_MAX_HEIGHT)
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(rememberScrollState(), flingBehavior = pageFling()),
                     content = content,
                 )
             },
@@ -154,7 +156,7 @@ internal fun AudioPopupCard(
             Box(
                 modifier = Modifier
                     .heightIn(max = POPUP_CONTENT_MAX_HEIGHT)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState(), flingBehavior = pageFling()),
                 content = content,
             )
 

@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageFling
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -1587,7 +1589,7 @@ fun MoodGridPage(
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
-        LazyVerticalGrid(
+        LazyVerticalGrid(flingBehavior = pageFling(),
             columns = GridCells.Fixed(grid.columns),
             state = gridState,
             contentPadding = contentPadding,

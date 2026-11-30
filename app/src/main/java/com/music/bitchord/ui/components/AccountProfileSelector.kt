@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.pageFling
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -121,7 +123,7 @@ fun AccountProfileSelector(
         ) {
             // Room under the last row to match the space between rows, so the
             // list doesn't stop short against the card's edge.
-            LazyColumn(contentPadding = PaddingValues(bottom = 14.dp)) {
+            LazyColumn(flingBehavior = pageFling(), contentPadding = PaddingValues(bottom = 14.dp)) {
                 item { Text(stringResource(R.string.switch_account), style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(20.dp, 18.dp, 20.dp, 8.dp)) }

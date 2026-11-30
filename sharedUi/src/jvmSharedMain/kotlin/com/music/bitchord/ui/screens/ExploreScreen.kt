@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageFling
+
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
@@ -78,7 +80,7 @@ fun ExploreScreen(
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val columns = moodColumns(maxWidth)
-            LazyColumn(
+            LazyColumn(flingBehavior = pageFling(),
                 state = listState,
                 contentPadding = contentPadding,
                 modifier = Modifier.fillMaxSize(),
@@ -317,7 +319,7 @@ fun MoodGenrePlaylistsScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
+    LazyColumn(flingBehavior = pageFling(),
         state = listState,
         contentPadding = contentPadding,
         modifier = modifier.fillMaxSize(),

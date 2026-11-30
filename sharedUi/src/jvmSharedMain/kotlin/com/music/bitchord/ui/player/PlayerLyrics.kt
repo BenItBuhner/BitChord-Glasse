@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.pageFling
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
@@ -2068,7 +2070,7 @@ internal fun LyricsPanel(
         return
     }
 
-    LazyColumn(
+    LazyColumn(flingBehavior = pageFling(),
         state = listState,
         modifier = modifier
             .bleedHorizontally(PLAYER_GUTTER)

@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.replay
 
+import com.music.bitchord.ui.pageFling
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -169,7 +171,7 @@ fun ReplayScreen(
         val textColor = if (dark) Color.White else Color.Black
         val textVariant = if (dark) Color.White.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.55f)
 
-        LazyColumn(
+        LazyColumn(flingBehavior = pageFling(),
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,

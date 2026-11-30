@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.pageFling
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
@@ -82,7 +84,12 @@ import com.music.bitchord.ui.haptics.rememberHaptics
  * one of them is worth walking over to.
  */
 @Composable
-fun TopBarDownloadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun TopBarDownloadButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** false on a page where the bar leaves it out (the page it opens): it goes the way the bar's other buttons go */
+    shown: Boolean = true,
+) {
     val session by DownloadSession.state.collectAsStateWithLifecycle()
 
     val haptics = rememberHaptics()
@@ -104,8 +111,22 @@ fun TopBarDownloadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         label = "downloadRingTint",
     )
 
+    val button: @Composable () -> Unit = {
+        TopBarAction(
+            onClick = {
+                haptics.play(Haptic.Select)
+                onClick()
+            },
+            modifier = modifier,
+        ) { DownloadRingFace(session, progress, tint, failed) }
+    }
+    if (LocalTopBarGlass.current != null) {
+        // Liquid Glass: a Glassé morph slot, splitting out of the glass beside it like the bar's other buttons
+        TopBarSlot(visible = session.visible && shown, content = button)
+        return
+    }
     AnimatedVisibility(
-        visible = session.visible,
+        visible = session.visible && shown,
         modifier = modifier,
         // Open the slot first; the glyph arrives as the pill approaches its
         // new width. Siblings move with the expanding slot and make room rather
@@ -128,7 +149,13 @@ fun TopBarDownloadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 haptics.play(Haptic.Select)
                 onClick()
             },
-        ) {
+        ) { DownloadRingFace(session, progress, tint, failed) }
+    }
+}
+
+/** The indicator's face: the batch's ring with an arrow in it, or the tick / warning once the queue is quiet. */
+@Composable
+private fun DownloadRingFace(session: DownloadSession.State, progress: Float, tint: androidx.compose.ui.graphics.Color, failed: Boolean) {
             Box(contentAlignment = Alignment.Center) {
                 if (session.busy) {
                     CircularProgressIndicator(
@@ -168,8 +195,6 @@ fun TopBarDownloadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
                     modifier = Modifier.size(if (session.busy) GLYPH_IN_RING else GLYPH_SIZE),
                 )
             }
-        }
-    }
 }
 
 /**
@@ -211,7 +236,7 @@ fun DownloadManagerPage(
         onDispose { DownloadSession.markSeen() }
     }
 
-    LazyColumn(
+    LazyColumn(flingBehavior = pageFling(),
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
     ) {

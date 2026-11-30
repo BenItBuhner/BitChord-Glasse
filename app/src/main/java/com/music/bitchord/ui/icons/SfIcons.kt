@@ -9,6 +9,7 @@ import com.composables.sfsymbols.SfSymbols
 import com.composables.sfsymbols.monochrome.SFApplewatch
 import com.composables.sfsymbols.monochrome.SFArchivebox
 import com.composables.sfsymbols.monochrome.SFArrowDownCircle
+import com.composables.sfsymbols.monochrome.SFArrowDownApp
 import com.composables.sfsymbols.monochrome.SFArrowDownDocument
 import com.composables.sfsymbols.monochrome.SFArrowRightCircle
 import com.composables.sfsymbols.monochrome.SFArrowTrianglehead2Clockwise
@@ -168,6 +169,8 @@ object SfIcons {
     val Gradient: ImageVector by lazy { bold(SfSymbols.Monochrome.SFCircleLefthalfFilled) }
     val GraphicEq: ImageVector by lazy { bold(SfSymbols.Monochrome.SFWaveform) }
     val Groups: ImageVector by lazy { bold(SfSymbols.Monochrome.SFPerson2) }
+    /** "arrow.down.app": the App Store's own glyph for a newer version waiting to be fetched (the bar's update button) */
+    val Update: ImageVector by lazy { bold(SfSymbols.Monochrome.SFArrowDownApp) }
     val History: ImageVector by lazy { bold(SfSymbols.Monochrome.SFClockArrowTriangleheadCounterclockwiseRotate90) }
     val Key: ImageVector by lazy { bold(SfSymbols.Monochrome.SFKey) }
     val Label: ImageVector by lazy { bold(SfSymbols.Monochrome.SFTag) }

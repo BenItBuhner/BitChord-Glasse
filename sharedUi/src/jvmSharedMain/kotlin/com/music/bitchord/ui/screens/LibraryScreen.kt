@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageFling
+
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -128,7 +130,7 @@ fun LibraryScreen(
         modifier = modifier,
         topInset = contentPadding.calculateTopPadding(),
     ) {
-        LazyColumn(
+        LazyColumn(flingBehavior = pageFling(),
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
@@ -383,7 +385,7 @@ internal fun LibraryGridShelf(
         ShelfRow(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
             horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
-            flingBehavior = ScrollableDefaults.flingBehavior(),
+            flingBehavior = pageFling(),
         ) {
             leadingCard?.let { card -> item(key = "leading") { card() } }
             items(visibleItems.size, key = { cardKeys[it] }) { index ->
@@ -442,7 +444,7 @@ fun LibraryGridPage(
     val sortedShelf = shelf.pinnedFirst(pinnedPlaylists).sortedForLibrary(librarySort)
     BoxWithConstraints(modifier.fillMaxSize()) {
         val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
-        LazyVerticalGrid(
+        LazyVerticalGrid(flingBehavior = pageFling(),
             columns = GridCells.Fixed(grid.columns),
             state = gridState,
             contentPadding = contentPadding,

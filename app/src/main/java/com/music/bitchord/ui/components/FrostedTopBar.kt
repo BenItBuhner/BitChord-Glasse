@@ -56,6 +56,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -186,6 +187,10 @@ fun FrostedTopBar(
     pullFraction: () -> Float = { 0f },
     /** a plain page (not artwork to its top edge): Glassé's scroll edge fades it out under the bar and status bar */
     scrollEdge: Boolean = false,
+    /** the page colour under the scroll edge (an album page's palette); the theme background when null */
+    edgeColor: Color? = null,
+    /** how much of the scroll edge shows (read while drawing): held off over an artist's photo or Home's wordmark */
+    edgeAlpha: () -> Float = { 1f },
     /**
      * A page control filling the bar from the leading gutter to [actions] — the
      * Search tab's field — set on a pill of its own; see [AccessoryPill].
@@ -220,7 +225,14 @@ fun FrostedTopBar(
     val edgeGlass = LocalGlasseBackdrop.current.takeIf { scrollEdge && !reduceDynamicBlur && LocalLiquidGlassEnabled.current && isGlassSupported() }
     Box(modifier.fillMaxWidth()) {
     if (edgeGlass != null) {
-        com.benitbuhner.liquidglass.GlassScrollEdge(edgeGlass, MaterialTheme.colorScheme.background, scrolled = scrolled())
+        // the bar's glass refracts this edge too (Glassé paints it into what its glass samples), so the buttons sit
+        // over the blur instead of showing the page sharp through it
+        com.benitbuhner.liquidglass.GlassScrollEdge(
+            edgeGlass,
+            edgeColor ?: MaterialTheme.colorScheme.background,
+            Modifier.graphicsLayer { alpha = edgeAlpha().coerceIn(0f, 1f) },
+            scrolled = scrolled(),
+        )
     }
     Column(
         modifier = Modifier
@@ -307,7 +319,22 @@ fun FrostedTopBar(
              */
             // On a pushed page the back affordance is always visible, since
             // there is no large in-list header to fall back on.
-            if (onBack != null) {
+            val morphBack = useFloatingChrome && LocalLiquidGlassEnabled.current && isGlassSupported() && !reduceDynamicBlur &&
+                LocalGlasseBackdrop.current != null
+            if (morphBack) {
+                // Liquid Glass: the back button comes and goes with the page the way the actions do, growing out of
+                // nothing at the bar's leading edge rather than appearing in one frame
+                com.benitbuhner.liquidglass.GlassMorphRow(
+                    LocalGlasseBackdrop.current!!,
+                    Modifier.align(Alignment.CenterStart).padding(start = BAR_GUTTER),
+                    gap = TOP_GLASS_GAP,
+                    spacing = TOP_GLASS_GAP,
+                ) {
+                    com.benitbuhner.liquidglass.GlassMorphItem(visible = onBack != null) {
+                        ArtworkPageBackButton(onClick = { onBack?.invoke() }, hazeState = backButtonHazeState)
+                    }
+                }
+            } else if (onBack != null) {
                 if (useFloatingChrome) {
                     ArtworkPageBackButton(
                         onClick = onBack,
@@ -361,13 +388,11 @@ fun FrostedTopBar(
                     // and a menu morphs out of the very button that opens it.
                     // One Glassé group: buttons that come close (a press pulling one toward
                     // the next, actions appearing in a selection mode) merge by themselves.
-                    com.benitbuhner.liquidglass.GlassGroup(glasse, spacing = TOP_GLASS_GAP) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(TOP_GLASS_GAP),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            CompositionLocalProvider(LocalTopBarGlass provides glasse, content = actions)
-                        }
+                    // A Glassé morph row: each action is a [TopBarSlot], so a button that comes with a tab or a
+                    // page splits out of the glass beside it and one that goes melts back into it (iOS 26's
+                    // glassEffectID), instead of the bar's buttons popping in and out.
+                    com.benitbuhner.liquidglass.GlassMorphRow(glasse, gap = TOP_GLASS_GAP, spacing = TOP_GLASS_GAP) {
+                        CompositionLocalProvider(LocalTopBarGlass provides glasse, content = actions)
                     }
                 } else if (useFloatingChrome) {
                     ArtworkPageActions(hazeState = backButtonHazeState, content = actions)
@@ -388,6 +413,31 @@ private val TOP_GLASS_GAP = 10.dp
 
 /** Set by the bar while its actions are Glassé buttons: what they refract. */
 val LocalTopBarGlass = staticCompositionLocalOf<GlasseBackdrop?> { null }
+
+/**
+ * One place in the bar's trailing row. Always call it, and say with [visible] whether its action is there: with
+ * Liquid Glass on it is a Glassé [com.benitbuhner.liquidglass.GlassMorphItem], so the button springs out of the
+ * glass beside it as a tab or page brings it and melts back as one takes it away; off, it simply shows or not.
+ */
+@Composable
+fun TopBarSlot(visible: Boolean, content: @Composable () -> Unit) {
+    if (LocalTopBarGlass.current != null) {
+        // A menu still out of this button (a pick that leaves the page: the account menu's Settings) keeps the
+        // button here until the menu has closed back into it; only then does the button melt away with its page.
+        val menu = remember { SlotMenu() }
+        com.benitbuhner.liquidglass.GlassMorphItem(visible = visible || menu.out) {
+            CompositionLocalProvider(LocalSlotMenu provides menu, content = content)
+        }
+    } else if (visible) {
+        content()
+    }
+}
+
+/** Whether the menu of the button in a [TopBarSlot] is out (opening, open or closing). */
+internal class SlotMenu {
+    var out by androidx.compose.runtime.mutableStateOf(false)
+}
+internal val LocalSlotMenu = staticCompositionLocalOf<SlotMenu?> { null }
 
 /**
  * One action at the trailing end of the bar. With Liquid Glass on it is a Glassé
@@ -648,6 +698,7 @@ fun TopBarAccountButton(
     val scope = rememberCoroutineScope()
     val glass = LocalTopBarGlass.current
     if (glass != null && menuItems != null) {
+        val slotMenu = LocalSlotMenu.current
         val photo = account?.thumbnailUrl
         com.benitbuhner.liquidglass.GlassMenuButton(
             items = menuItems,
@@ -658,7 +709,8 @@ fun TopBarAccountButton(
             icon = com.music.bitchord.ui.icons.Symbols.of("person", Icons.Rounded.Person),
             contentDescription = stringResource(R.string.switch_account),
             size = TOP_CONTROL_SIZE,
-            onOpen = onMenuOpen,
+            onOpen = { slotMenu?.out = true; onMenuOpen() },
+            onClosed = { slotMenu?.out = false },
             face = {
                 if (photo != null) AsyncImage(
                     model = photo,

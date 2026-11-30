@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageFling
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -98,7 +100,7 @@ fun MixesScreen(
         modifier = modifier,
         topInset = contentPadding.calculateTopPadding(),
     ) {
-        LazyColumn(
+        LazyColumn(flingBehavior = pageFling(),
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,

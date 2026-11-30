@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.pageFling
+
 import com.music.bitchord.ui.icons.SfIcons
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -172,7 +174,7 @@ fun BrowseActionsMenu(
         Column(
             modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState(), flingBehavior = pageFling()),
         ) {
             if (!target.fromCard) {
                 onAddToPlaylists?.let {
