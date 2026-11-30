@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageFling
+
 import com.music.bitchord.R
 
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,7 +47,7 @@ fun HistoryScreen(
     isPlaying: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
+    LazyColumn(flingBehavior = pageFling(),
         state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,

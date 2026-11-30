@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageFling
+
 import com.music.bitchord.ui.components.AppAlertRole
 import com.music.bitchord.ui.components.AppAlertButton
 import com.music.bitchord.ui.components.AppAlert
@@ -461,7 +463,7 @@ fun SettingsScreen(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(scrollState)
+            .verticalScroll(scrollState, flingBehavior = pageFling())
             .padding(contentPadding),
     ) {
         SettingsPageTitle(stringResource(section?.title ?: R.string.settings))
@@ -3199,7 +3201,7 @@ fun SettingsChoicePage(
     Column(
         modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState(), flingBehavior = pageFling())
             .padding(contentPadding),
     ) {
         SettingsPageTitle(stringResource(choice.title))
@@ -3385,17 +3387,18 @@ internal fun <T> ChoiceGroup(
 }
 
 /**
- * The Liquid Glass versions on offer, straight from Glassé's presets. iOS 27 and
- * the rolling "26.x" are left out until they are finished.
+ * The Liquid Glass versions on offer: Glassé's three presets, oldest first.
+ * iOS 26.4 is the default.
  */
 internal val GLASS_VERSIONS: List<com.benitbuhner.liquidglass.GlassVersion> = listOf(
     com.benitbuhner.liquidglass.GlassVersion.WWDC25,
-    com.benitbuhner.liquidglass.GlassVersion.IOS26_0,
-    com.benitbuhner.liquidglass.GlassVersion.IOS26_1,
-    com.benitbuhner.liquidglass.GlassVersion.IOS26_2,
     com.benitbuhner.liquidglass.GlassVersion.IOS26_4,
+    com.benitbuhner.liquidglass.GlassVersion.IOS27,
 )
 
-/** The offered version a stored id names; anything else falls back to the default. */
+/**
+ * The offered version a stored id names. Anything else — the 26.0, 26.1 and
+ * 26.2 presets an earlier build offered, now folded into 26.4 — is iOS 26.4.
+ */
 internal fun glassVersionOf(id: String): com.benitbuhner.liquidglass.GlassVersion =
-    GLASS_VERSIONS.firstOrNull { it.id == id } ?: GLASS_VERSIONS.first()
+    GLASS_VERSIONS.firstOrNull { it.id == id } ?: com.benitbuhner.liquidglass.GlassVersion.IOS26_4

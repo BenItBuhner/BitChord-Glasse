@@ -66,6 +66,8 @@ internal fun GlasseMenuButton(
     face: (@Composable () -> Unit)? = null,
 ) {
     val owner = remember { GlassMenus.Owner() }
+    // in a bar slot: the button stays while its menu is out, even if the pick leaves the page (see TopBarSlot)
+    val slotMenu = LocalSlotMenu.current
     GlassMenuButton(
         items = owner.items,
         backdrop = backdrop,
@@ -84,10 +86,11 @@ internal fun GlasseMenuButton(
                 owner.coordinates?.takeIf { it.isAttached }?.let { owner.bounds = it.boundsInWindow() }
                 MenuAnchor.record(owner.bounds, bare)
                 GlassMenus.offer(owner)
+                slotMenu?.out = true
                 onOpen()
             } else owner.dismiss()
         },
-        onClosed = { owner.gone() },
+        onClosed = { slotMenu?.out = false; owner.gone() },
     )
 }
 

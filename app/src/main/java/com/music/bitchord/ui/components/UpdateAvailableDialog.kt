@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.pageFling
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -90,10 +92,50 @@ fun UpdateAvailableDialog(
     onInstall: () -> Unit,
     onOpenReleasePage: () -> Unit,
     modifier: Modifier = Modifier,
+    /** drives it either way, so the Liquid Glass alert can animate out after it is put away */
+    visible: Boolean = true,
+    /** the bar button it was opened from (window px): the glass alert grows out of it and returns there */
+    source: androidx.compose.ui.geometry.Rect? = null,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val state by AppUpdateChecker.download.collectAsStateWithLifecycle()
     val shape = RoundedCornerShape(ALERT_CORNER)
+
+    if (glasseAlertsOn()) {
+        // Liquid Glass: Glassé's own alert (its glass, its springs, its pressable buttons), growing out of the
+        // update button it was opened from, with the download's progress and the release notes inside it
+        val cancel = com.benitbuhner.liquidglass.AlertActionStyle.Cancel
+        val prominent = com.benitbuhner.liquidglass.AlertActionStyle.Prominent
+        val actions = when (state) {
+            is AppUpdateChecker.DownloadState.Downloading -> listOf(
+                com.benitbuhner.liquidglass.GlassAlertAction(stringResource(R.string.cancel), cancel, onCancelDownload, dismisses = false),
+            )
+            is AppUpdateChecker.DownloadState.Ready -> listOf(
+                com.benitbuhner.liquidglass.GlassAlertAction(stringResource(R.string.later), cancel),
+                com.benitbuhner.liquidglass.GlassAlertAction(stringResource(R.string.install_now), prominent, onInstall, dismisses = false),
+            )
+            is AppUpdateChecker.DownloadState.Failed -> listOf(
+                com.benitbuhner.liquidglass.GlassAlertAction(stringResource(R.string.open_releases_page), com.benitbuhner.liquidglass.AlertActionStyle.Default, onOpenReleasePage, dismisses = false),
+                com.benitbuhner.liquidglass.GlassAlertAction(stringResource(R.string.try_again), prominent, onDownload, dismisses = false),
+            )
+            else -> listOf(
+                // iOS keeps the two buttons of an alert side by side only while each label fits on one line
+                com.benitbuhner.liquidglass.GlassAlertAction(stringResource(R.string.later), cancel),
+                com.benitbuhner.liquidglass.GlassAlertAction(stringResource(R.string.download_now), prominent, onDownload, dismisses = false),
+            )
+        }
+        com.benitbuhner.liquidglass.GlassAlert(
+            visible = visible,
+            onDismiss = onDismiss,
+            title = stringResource(R.string.software_update),
+            message = updateBody(state, version),
+            actions = actions,
+            source = source,
+            content = { UpdateDetails(state, notes) },
+        )
+        return
+    }
+    if (!visible) return
 
     Box(
         modifier = modifier
@@ -223,7 +265,7 @@ fun UpdateAvailableDialog(
                         modifier = Modifier
                             .padding(top = 4.dp)
                             .heightIn(max = NOTES_MAX_HEIGHT)
-                            .verticalScroll(rememberScrollState()),
+                            .verticalScroll(rememberScrollState(), flingBehavior = pageFling()),
                     ) {
                         // RichText's Material3 Text leans on LocalContentColor,
                         // which nothing here provides — this card is a plain
@@ -321,4 +363,69 @@ internal fun AlertRule(modifier: Modifier = Modifier) {
             .height(0.5.dp)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)),
     )
+}
+
+@Composable
+private fun updateBody(state: AppUpdateChecker.DownloadState, version: String): String = when (state) {
+    is AppUpdateChecker.DownloadState.Downloading -> stringResource(R.string.update_downloading_body, version)
+    is AppUpdateChecker.DownloadState.Ready -> stringResource(R.string.update_ready_body, version)
+    is AppUpdateChecker.DownloadState.Failed -> stringResource(R.string.update_failed_body, version)
+    else -> stringResource(R.string.update_available_body, version)
+}
+
+/** Inside the glass alert: the download's progress, what went wrong, and the release's notes. */
+@Composable
+private fun UpdateDetails(state: AppUpdateChecker.DownloadState, notes: String?) {
+    val label = com.benitbuhner.liquidglass.LocalGlassTheme.current.label
+    Column(Modifier.fillMaxWidth()) {
+        val downloading = state as? AppUpdateChecker.DownloadState.Downloading
+        if (downloading != null || state is AppUpdateChecker.DownloadState.Failed) {
+            // iOS's UIProgressView: a thin capsule track with the accent fill
+            Box(
+                Modifier
+                    .padding(top = 4.dp, bottom = 4.dp)
+                    .fillMaxWidth()
+                    .height(DOWNLOAD_ROW_HEIGHT)
+                    .clip(RoundedCornerShape(DOWNLOAD_ROW_HEIGHT / 2))
+                    .background(label.copy(alpha = 0.14f)),
+            ) {
+                val f = downloading?.fraction ?: 0f
+                if (f > 0f) Box(
+                    Modifier
+                        .fillMaxWidth(f)
+                        .height(DOWNLOAD_ROW_HEIGHT)
+                        .clip(RoundedCornerShape(DOWNLOAD_ROW_HEIGHT / 2))
+                        .background(MaterialTheme.colorScheme.primary),
+                )
+            }
+        }
+        if (state is AppUpdateChecker.DownloadState.Failed) {
+            Text(
+                text = state.message,
+                modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                color = Color(0xFFFF453A),
+                textAlign = TextAlign.Center,
+            )
+        }
+        if (!notes.isNullOrBlank()) {
+            // notes that open with a heading of their own ("### What's new") don't get a second one
+            if (!notes.trimStart().startsWith("#")) Text(
+                text = stringResource(R.string.whats_new),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.W600),
+                color = label.copy(alpha = 0.6f),
+            )
+            Box(
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .heightIn(max = NOTES_MAX_HEIGHT)
+                    .verticalScroll(rememberScrollState(), flingBehavior = pageFling()),
+            ) {
+                CompositionLocalProvider(LocalContentColor provides label) {
+                    RichText(style = RichTextStyle.Default) { Markdown(notes) }
+                }
+            }
+        }
+    }
 }

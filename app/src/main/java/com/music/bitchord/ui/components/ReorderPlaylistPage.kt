@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.pageFling
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -254,7 +256,7 @@ private fun ReorderableSongList(
         }
     }
 
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+    LazyColumn(flingBehavior = pageFling(), state = listState, modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
         itemsIndexed(order, key = { _, song -> song.setVideoId ?: song.videoId }) { _, song ->
             val key = song.setVideoId ?: song.videoId
             val dragging = held == key

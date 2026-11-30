@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.pageFling
+
 import com.music.bitchord.R
 
 import androidx.compose.foundation.background
@@ -478,7 +480,7 @@ private fun ReorderableSourceList(
             // the top of the list where the zone is anchored to the fixed 0
             // rather than to this height.
             .onSizeChanged { viewportHeightPx = it.height.toFloat() }
-            .verticalScroll(scrollState),
+            .verticalScroll(scrollState, flingBehavior = pageFling()),
     ) {
         liveOrder.forEach { source ->
             // Without this, Compose matches each row to its slot by position

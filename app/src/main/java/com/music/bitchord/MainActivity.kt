@@ -282,6 +282,7 @@ import com.music.bitchord.ui.components.LongPressOrigin
 import com.music.bitchord.ui.components.MenuAnchor
 import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.components.TopBarAction
+import com.music.bitchord.ui.components.TopBarSlot
 import com.music.bitchord.ui.components.AppSheet
 import com.music.bitchord.ui.components.IosMenuPopover
 import com.music.bitchord.ui.components.SongActionsMenu
@@ -534,6 +535,10 @@ class MainActivity : AppCompatActivity() {
                     // Liquid Glass: Glassé's own scroll bounce (the kit's UIScrollView rubber band) for every list.
                     LocalOverscrollFactory provides
                         if (liquidGlassEnabled) com.benitbuhner.liquidglass.GlassBounceOverscrollFactory else iosOverscrollFactory,
+                    // Liquid Glass: and the kit's fling (iOS deceleration), so a flick glides and eases into that
+                    // bounce the way the Glassé demo's lists do, instead of Android's short, hard stop
+                    com.music.bitchord.ui.LocalPageFling provides
+                        if (liquidGlassEnabled) com.benitbuhner.liquidglass.rememberGlassFlingBehavior() else null,
                     LocalLiquidGlassEnabled provides liquidGlassEnabled,
                     // Liquid Glass: a ⋮ / ⋯ opens its menu on a hold or a drag too, and the finger picks a row (Glassé)
                     com.music.bitchord.ui.components.LocalMenuHold provides if (liquidGlassEnabled) glassMenuHold else null,
@@ -959,7 +964,14 @@ private fun BitChordApp(
     // [AppNavigator]. Whatever was opened last is what is on screen, and back
     // (the gesture or the bar's button alike) undoes exactly that.
     val navigator = viewModel.navigator
-    val detailStack by viewModel.detailStack.collectAsStateWithLifecycle()
+    // Collected so a change recomposes, but read from the flow itself: the
+    // navigator's own stack is snapshot state and changes in the same tap (a
+    // tab clears both, Back pops one), and the collected copy can arrive a
+    // frame after it. For that frame the old release page would be "on
+    // screen" again under the new route — the bar's buttons flickering to the
+    // album's and back — so both are read as they are now.
+    viewModel.detailStack.collectAsStateWithLifecycle().value
+    val detailStack = viewModel.detailStack.value
     val topEntry = navigator.visibleEntry(detailStack.size)
     // An artist's open shelf is drawn by the artist page itself, so it is not a
     // route the page area switches to — only the shelf the page is showing.
@@ -1013,6 +1025,9 @@ private fun BitChordApp(
     // doesn't bring it back — only a fresh launch does.
     var updateDialogShown by rememberSaveable { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
+    /** The bar's update button (window px), and where the alert grows out of when that button opened it. */
+    var updateButtonBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var updateDialogSource by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
 
     /**
@@ -1025,6 +1040,7 @@ private fun BitChordApp(
     LaunchedEffect(updateNotice) {
         if (updateNotice != null && !updateDialogShown) {
             updateDialogShown = true
+            updateDialogSource = null
             showUpdateDialog = true
         }
     }
@@ -4129,20 +4145,16 @@ private fun BitChordApp(
                             (header * fadeRamp)).coerceIn(0f, 1f)
                     }
                 }
-                if (reduceDynamicBlur || !glassActive || !progressiveBlur) {
+                // Liquid Glass: Glassé's own scroll edge, drawn by the bar on every page (see
+                // FrostedTopBar's scrollEdge) — the bar's glass refracts the blurred page
+                // through it rather than showing it sharp, as iOS's buttons sit over theirs.
+                val glassEdge = glassActive && progressiveBlur && !reduceDynamicBlur
+                if (!glassEdge) {
                     BottomFadeScrim(
                         pageColor = chromePageColor,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .rotate(180f)
-                            .graphicsLayer { alpha = topFadeAlpha },
-                    )
-                } else {
-                    TopFadeBlur(
-                        hazeState = hazeState,
-                        pageColor = chromePageColor,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
                             .graphicsLayer { alpha = topFadeAlpha },
                     )
                 }
@@ -4181,7 +4193,9 @@ private fun BitChordApp(
                     // circles over the shared gradient — no full-width pane.
                     transparentBackdrop = true,
                     artworkPageChrome = true,
-                    scrollEdge = detail == null,
+                    scrollEdge = glassEdge || detail == null,
+                    edgeColor = chromePageColor,
+                    edgeAlpha = { if (glassEdge) topFadeAlpha else 1f },
                     backButtonHazeState = hazeState,
                     trailingTitle = if (detail != null && detailActiveShelf != null) detail.title else null,
                     // Search has no large in-list header to hand the title back to —
@@ -4300,201 +4314,213 @@ private fun BitChordApp(
                                 }
                             }
                         }
-                        // Only worth surfacing where there's room for it and it won't
-                        // be mistaken for a per-page action — Home, at rest.
-                        if (route == null && detail == null && selectedTab == TAB_HOME) {
-                            updateNotice?.let { update ->
-                                TopBarAction(onClick = { showUpdateDialog = true }) {
-                                    Icon(
-                                        // An arrow rising out of a bar, not the
-                                        // little phone-with-an-arrow: at 24dp the
-                                        // handset outline is mush, and the glyph
-                                        // has to read as "newer version" rather
-                                        // than as "something about your device".
-                                        Icons.Rounded.Upgrade,
-                                        contentDescription = stringResource(R.string.update_available, update.version),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                            }
-                        }
-                        // None on Settings or the pages opened from it: those are
-                        // about the account, and the photo would only reopen them.
-                        if (!(route != null && AppRoute.Settings in navigator)) {
-                            // Left of the account photo, and only on Library itself:
-                            // a history is a record of what was played, which reads
-                            // as that tab's business rather than every tab's.
-                            if (route == null && detail == null && selectedTab == TAB_LIBRARY) {
-                                TopBarAction(
-                                    onClick = {
+                        // Every action is always composed and says whether it is there: with Liquid
+                        // Glass on, each is a Glassé morph slot, so moving between tabs and pages
+                        // reshapes the bar's glass (a button splitting out of its neighbour, another
+                        // melting back into it) instead of buttons popping in and out a frame apart.
+                        val atTabRoot = route == null && detail == null
+                        val onSettingsPages = route != null && AppRoute.Settings in navigator
+                        // Home's update button and Library's history button share the place left
+                        // of the account photo, so going between the two tabs swaps the glyph in
+                        // the same glass rather than one button leaving as another arrives. The
+                        // update is only worth surfacing where it won't be mistaken for a
+                        // per-page action — Home, at rest; a history is a record of what was
+                        // played, which reads as Library's business rather than every tab's.
+                        val showUpdate = atTabRoot && selectedTab == TAB_HOME && updateNotice != null
+                        val showHistory = atTabRoot && selectedTab == TAB_LIBRARY && !onSettingsPages
+                        TopBarSlot(visible = showUpdate || showHistory) {
+                            TopBarAction(
+                                modifier = Modifier.onGloballyPositioned { if (showUpdate) updateButtonBounds = it.boundsInWindow() },
+                                onClick = {
+                                    if (showUpdate) {
+                                        updateDialogSource = updateButtonBounds
+                                        showUpdateDialog = true
+                                    } else {
                                         navigator.push(AppRoute.History)
                                         viewModel.loadHistory()
-                                    },
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.History,
-                                        contentDescription = stringResource(R.string.listening_history),
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                            }
-                            // Left of the account photo, and only on a Library
-                            // "Show all" grid — the same control the Downloads
-                            // folder offers (see `LocalSearchField`), adapted to
-                            // the one thing a playlist or album card carries: a
-                            // title.
-                            if (route is AppRoute.LibraryShowAll) {
-                                Box {
-                                    TopBarAction(
-                                        modifier = Modifier.onGloballyPositioned { sortMenuAnchor = it.boundsInWindow() },
-                                        menuTrigger = true,
-                                        onClick = { librarySortMenuOpen = true },
-                                    ) {
+                                    }
+                                },
+                            ) {
+                                // Glassé's BlurReplace: one glyph blurs into the other, as iOS swaps a bar symbol
+                                GlyphSwap(showUpdate) { k ->
+                                    if (k == true) {
                                         Icon(
-                                            Icons.Rounded.Sort,
-                                            contentDescription = stringResource(R.string.sort_library),
+                                            // "arrow.down.app", the App Store's update glyph: a newer
+                                            // version of the app is waiting to be fetched.
+                                            com.music.bitchord.ui.icons.SfIcons.Update,
+                                            contentDescription = updateNotice?.let { stringResource(R.string.update_available, it.version) },
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
+                                    } else {
+                                        Icon(
+                                            com.music.bitchord.ui.icons.SfIcons.History,
+                                            contentDescription = stringResource(R.string.listening_history),
                                             tint = MaterialTheme.colorScheme.onSurface,
                                         )
                                     }
-                                    // Liquid Glass on: the menu is [FrostedLibrarySortMenu], the
-                                    // button itself morphing into it.
-                                    if (!(glassSamplesBackdrop && glassMenusOn())) DropdownMenu(
-                                        expanded = librarySortMenuOpen,
-                                        onDismissRequest = { librarySortMenuOpen = false },
-                                    ) {
-                                        LibrarySort.entries.forEach { option ->
-                                            DropdownMenuItem(
-                                                text = { Text(option.localizedLabel()) },
-                                                trailingIcon = if (option == librarySort) {
-                                                    { Icon(com.music.bitchord.ui.icons.Symbols.of("check", Icons.Rounded.Check), contentDescription = null) }
-                                                } else null,
-                                                onClick = {
-                                                    AppSettings.setLibrarySort(option)
-                                                    librarySortMenuOpen = false
-                                                },
-                                            )
-                                        }
-                                    }
                                 }
                             }
-                            // Sort, only on an album or playlist page or a device
-                            // folder — an artist page has no single track list to
-                            // reorder. A folder's opens its own menu: its sort
-                            // orders, and list or grid for its tabs.
-                            //
-                            // Search and the overflow flank it, as the share and
-                            // "…" pair do on Apple Music's album page: the header
-                            // below is left with just the sleeve, the title and
-                            // Shuffle / Play / Add.
-                            if ((isReleaseDetail || isLocalDetail) && detail != null) {
-                                val releaseSongs = (detail.songs as? UiState.Success)?.data.orEmpty()
-                                if (releaseSongs.isNotEmpty()) {
-                                    TopBarAction(onClick = { detailSearching = !detailSearching }) {
-                                        // Glassé's BlurReplace: the magnifier blurs into the ✕ and back, as iOS swaps a bar glyph
-                                        GlyphSwap(detailSearching) { k ->
-                                            val searching = k == true
-                                            Icon(
-                                                if (searching) com.music.bitchord.ui.icons.Symbols.of("xmark", Icons.Rounded.Close) else BitChordIcons.Search,
-                                                contentDescription = stringResource(
-                                                    if (searching) R.string.close_search else R.string.search_this_list,
-                                                ),
-                                                tint = MaterialTheme.colorScheme.onSurface,
-                                            )
-                                        }
-                                    }
-                                }
-                                // The menu itself is [FrostedSortMenu], composed
-                                // with the app's other frosted overlays further
-                                // down — in the main hierarchy, where the haze
-                                // can see the content it blurs.
+                        }
+                        // Left of the account photo, and only on a Library "Show all" grid — the
+                        // same control the Downloads folder offers (see `LocalSearchField`),
+                        // adapted to the one thing a playlist or album card carries: a title.
+                        TopBarSlot(visible = route is AppRoute.LibraryShowAll) {
+                            Box {
                                 TopBarAction(
                                     modifier = Modifier.onGloballyPositioned { sortMenuAnchor = it.boundsInWindow() },
                                     menuTrigger = true,
-                                    onClick = { if (isLocalDetail) folderMenuOpen = true else songSortMenuOpen = true },
+                                    onClick = { librarySortMenuOpen = true },
                                 ) {
                                     Icon(
                                         Icons.Rounded.Sort,
+                                        contentDescription = stringResource(R.string.sort_library),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                                // Liquid Glass on: the menu is [FrostedLibrarySortMenu], the
+                                // button itself morphing into it.
+                                if (!(glassSamplesBackdrop && glassMenusOn())) DropdownMenu(
+                                    expanded = librarySortMenuOpen,
+                                    onDismissRequest = { librarySortMenuOpen = false },
+                                ) {
+                                    LibrarySort.entries.forEach { option ->
+                                        DropdownMenuItem(
+                                            text = { Text(option.localizedLabel()) },
+                                            trailingIcon = if (option == librarySort) {
+                                                { Icon(com.music.bitchord.ui.icons.Symbols.of("check", Icons.Rounded.Check), contentDescription = null) }
+                                            } else null,
+                                            onClick = {
+                                                AppSettings.setLibrarySort(option)
+                                                librarySortMenuOpen = false
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        // Sort, only on an album or playlist page or a device folder — an artist
+                        // page has no single track list to reorder. A folder's opens its own
+                        // menu: its sort orders, and list or grid for its tabs.
+                        //
+                        // Search and the overflow flank it, as the share and "…" pair do on Apple
+                        // Music's album page: the header below is left with just the sleeve, the
+                        // title and Shuffle / Play / Add. All three are there from the moment the
+                        // page opens — a page still loading its tracks has the same bar as the
+                        // loaded one, rather than a lone sort button that two more then join.
+                        // Only a page that came back with no tracks at all drops search and "…".
+                        val trackPage = detail != null && (isReleaseDetail || isLocalDetail)
+                        val releaseSongsState = detail?.songs
+                        val releaseSongs = (releaseSongsState as? UiState.Success)?.data.orEmpty()
+                        val hasOrMayHaveTracks = releaseSongsState is UiState.Loading || releaseSongs.isNotEmpty()
+                        TopBarSlot(visible = trackPage && hasOrMayHaveTracks) {
+                            TopBarAction(onClick = { detailSearching = !detailSearching }) {
+                                // Glassé's BlurReplace: the magnifier blurs into the ✕ and back, as iOS swaps a bar glyph
+                                GlyphSwap(detailSearching) { k ->
+                                    val searching = k == true
+                                    Icon(
+                                        if (searching) com.music.bitchord.ui.icons.Symbols.of("xmark", Icons.Rounded.Close) else BitChordIcons.Search,
                                         contentDescription = stringResource(
-                                            if (isLocalDetail) R.string.sort_music else R.string.sort_songs,
+                                            if (searching) R.string.close_search else R.string.search_this_list,
                                         ),
                                         tint = MaterialTheme.colorScheme.onSurface,
                                     )
                                 }
-                                if (isReleaseDetail && releaseSongs.isNotEmpty()) {
-                                    // The page's own tracks, in the order the page
-                                    // shows them, so the sheet has them already and
-                                    // Play, Shuffle and Open are the buttons beside
-                                    // the one that opened it rather than rows on it.
-                                    // Download lives in the sheet too — and the
-                                    // tracks arrive stamped with the album they came
-                                    // off, which is what the download record groups
-                                    // them under.
-                                    TopBarAction(
-                                        menuTrigger = true,
-                                        onClick = {
-                                            openBrowseMenu(BrowseTarget(
-                                                browseId = detail.browseId,
-                                                title = detail.title,
-                                                subtitle = detail.subtitle,
-                                                thumbnailUrl = detail.thumbnailUrl,
-                                                type = detail.type,
-                                                songs = releaseSongs.sortedForDetail(songSort).map { song ->
-                                                    if (detail.type == BrowseType.ALBUM) {
-                                                        song.copy(albumName = song.albumName ?: detail.title)
-                                                    } else {
-                                                        song
-                                                    }
-                                                },
-                                                fromCard = false,
-                                                downloadId = downloadIdFor(detail.browseId),
-                                            ))
+                            }
+                        }
+                        // The menu itself is [FrostedSortMenu], composed with the app's other
+                        // frosted overlays further down — in the main hierarchy, where the haze
+                        // can see the content it blurs.
+                        TopBarSlot(visible = trackPage) {
+                            TopBarAction(
+                                modifier = Modifier.onGloballyPositioned { sortMenuAnchor = it.boundsInWindow() },
+                                menuTrigger = true,
+                                onClick = { if (isLocalDetail) folderMenuOpen = true else songSortMenuOpen = true },
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Sort,
+                                    contentDescription = stringResource(
+                                        if (isLocalDetail) R.string.sort_music else R.string.sort_songs,
+                                    ),
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+                        // The page's own tracks, in the order the page shows them, so the sheet
+                        // has them already and Play, Shuffle and Open are the buttons beside the
+                        // one that opened it rather than rows on it. Download lives in the sheet
+                        // too — and the tracks arrive stamped with the album they came off, which
+                        // is what the download record groups them under. Opened while the page is
+                        // still loading, the sheet fetches the listing itself, as it does from a card.
+                        TopBarSlot(visible = trackPage && isReleaseDetail && hasOrMayHaveTracks) {
+                            TopBarAction(
+                                menuTrigger = true,
+                                onClick = {
+                                    val page = detail ?: return@TopBarAction
+                                    val pageSongs = (page.songs as? UiState.Success)?.data.orEmpty()
+                                    openBrowseMenu(BrowseTarget(
+                                        browseId = page.browseId,
+                                        title = page.title,
+                                        subtitle = page.subtitle,
+                                        thumbnailUrl = page.thumbnailUrl,
+                                        type = page.type,
+                                        songs = pageSongs.sortedForDetail(songSort).map { song ->
+                                            if (page.type == BrowseType.ALBUM) {
+                                                song.copy(albumName = song.albumName ?: page.title)
+                                            } else {
+                                                song
+                                            }
                                         },
-                                    ) {
-                                        Icon(
-                                            com.music.bitchord.ui.icons.Symbols.of("more", Icons.Rounded.MoreHoriz),
-                                            contentDescription = stringResource(R.string.more),
-                                            tint = MaterialTheme.colorScheme.onSurface,
+                                        fromCard = false,
+                                        downloadId = downloadIdFor(page.browseId),
+                                    ))
+                                },
+                            ) {
+                                Icon(
+                                    com.music.bitchord.ui.icons.Symbols.of("more", Icons.Rounded.MoreHoriz),
+                                    contentDescription = stringResource(R.string.more),
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+                        // Left of the account photo, on an artist page: iOS's share glyph, sending
+                        // the artist's channel link — the one YouTube Music itself shares for an artist.
+                        val shareArtist = detail != null && !isLocalDetail && detail.type == BrowseType.ARTIST &&
+                            detailActiveShelf == null && detail.browseId.startsWith("UC")
+                        TopBarSlot(visible = shareArtist && !onSettingsPages) {
+                            TopBarAction(
+                                onClick = {
+                                    val page = detail ?: return@TopBarAction
+                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(
+                                            Intent.EXTRA_TEXT,
+                                            "https://music.youtube.com/channel/${page.browseId}",
                                         )
                                     }
-                                }
-                            }
-                            // Left of the account photo, on an artist page: iOS's
-                            // share glyph, sending the artist's channel link — the
-                            // one YouTube Music itself shares for an artist.
-                            if (detail != null && !isLocalDetail && detail.type == BrowseType.ARTIST &&
-                                detailActiveShelf == null && detail.browseId.startsWith("UC")
+                                    context.startActivity(Intent.createChooser(sendIntent, page.title))
+                                },
                             ) {
-                                TopBarAction(
-                                    onClick = {
-                                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/plain"
-                                            putExtra(
-                                                Intent.EXTRA_TEXT,
-                                                "https://music.youtube.com/channel/${detail.browseId}",
-                                            )
-                                        }
-                                        context.startActivity(Intent.createChooser(sendIntent, detail.title))
-                                    },
-                                ) {
-                                    Icon(
-                                        com.music.bitchord.ui.icons.Symbols.of("share", Icons.Rounded.IosShare),
-                                        contentDescription = stringResource(R.string.share),
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
+                                Icon(
+                                    com.music.bitchord.ui.icons.Symbols.of("share", Icons.Rounded.IosShare),
+                                    contentDescription = stringResource(R.string.share),
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                )
                             }
-                            // Left of the account photo, and only there while
-                            // there is a batch to report on — see
-                            // [TopBarDownloadButton], which decides that for
-                            // itself rather than being told. Not on the page it
-                            // opens, where it would only lead back to itself.
-                            if (route != AppRoute.Downloads) {
-                                TopBarDownloadButton(onClick = { navigator.push(AppRoute.Downloads) })
-                            }
-                            // Not on a release page, whose pill already carries
-                            // three of its own controls — Apple Music leaves the
-                            // profile off its album pages too.
-                            if (!isReleaseDetail) TopBarAccountButton(
+                        }
+                        // Left of the account photo, and only there while there is a batch to
+                        // report on — see [TopBarDownloadButton], which decides that for itself
+                        // rather than being told. Not on the page it opens, where it would only
+                        // lead back to itself, nor on Settings and the pages opened from it.
+                        TopBarDownloadButton(
+                            onClick = { navigator.push(AppRoute.Downloads) },
+                            shown = route != AppRoute.Downloads && !onSettingsPages,
+                        )
+                        // Not on a release page, whose pill already carries three of its own
+                        // controls — Apple Music leaves the profile off its album pages too —
+                        // and none on Settings or the pages opened from it: those are about the
+                        // account, and the photo would only reopen them.
+                        TopBarSlot(visible = !onSettingsPages && !isReleaseDetail) {
+                            TopBarAccountButton(
                                 account = account,
                                 onClick = {
                                     if (signedIn) {
@@ -5975,9 +6001,13 @@ private fun BitChordApp(
         }
 
         // ---- Update available (once per launch; held until the welcome is done) ----
-        if (showUpdateDialog && onboardingComplete) {
+        // Always composed while there is an update, so the Liquid Glass alert can close
+        // with its own animation (back into the button it came out of) after it is put away.
+        Isolated {
             updateNotice?.let { update ->
                 UpdateAvailableDialog(
+                    visible = showUpdateDialog && onboardingComplete,
+                    source = updateDialogSource,
                     version = update.version,
                     notes = update.notes,
                     hazeState = hazeState,

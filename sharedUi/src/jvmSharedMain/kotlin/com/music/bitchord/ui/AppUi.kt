@@ -61,3 +61,16 @@ object AppUi {
  * refresh nobody asked for — so the desktop switches it off.
  */
 val LocalPullToRefreshEnabled = staticCompositionLocalOf { true }
+
+/**
+ * The fling every page's vertical list uses. Null keeps the platform's own; the phone
+ * provides Glassé's iOS deceleration under Liquid Glass (`rememberGlassFlingBehavior`),
+ * so a flick glides on and eases into the bounce like the Glassé demo does instead of
+ * Android's short, hard stop.
+ */
+val LocalPageFling = staticCompositionLocalOf<androidx.compose.foundation.gestures.FlingBehavior?> { null }
+
+/** [LocalPageFling], or the platform's default fling. */
+@Composable
+fun pageFling(): androidx.compose.foundation.gestures.FlingBehavior =
+    LocalPageFling.current ?: androidx.compose.foundation.gestures.ScrollableDefaults.flingBehavior()

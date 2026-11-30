@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageFling
+
 import com.music.bitchord.ui.components.trackArtSize
 import android.os.Build
 import com.music.bitchord.R
@@ -386,6 +388,21 @@ fun DetailScreen(
         rawSongs.withIndex().associate { (i, s) -> s.videoId to ((if (byTag) s.trackNumber else null) ?: (i + 1)) }
     }
     val isArtist = page.type == BrowseType.ARTIST
+    // Play or Shuffle tapped before the page's tracks have arrived: true is
+    // Shuffle. Carried out the moment they arrive, so the header's buttons can
+    // be there from the first frame without a tap on them going nowhere.
+    var pendingStart by remember(page.browseId) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(page.browseId, songs, pendingStart) {
+        val shuffle = pendingStart ?: return@LaunchedEffect
+        if (songs.isNotEmpty()) {
+            pendingStart = null
+            if (shuffle) onShuffle(songs) else onPlay(songs)
+        } else if (page.songs !is UiState.Loading) {
+            pendingStart = null
+        }
+    }
+    val startPlay: () -> Unit = { if (songs.isEmpty() && page.songs is UiState.Loading) pendingStart = false else onPlay(songs) }
+    val startShuffle: () -> Unit = { if (songs.isEmpty() && page.songs is UiState.Loading) pendingStart = true else onShuffle(songs) }
     // Whether the top release card's album is already saved isn't on the shelf
     // item; it is read off the album once, as soon as the card is known.
     val topReleaseId = if (isArtist) page.sections.topRelease()?.browseId else null
@@ -580,7 +597,7 @@ fun DetailScreen(
 
                 if (reorder != null) {
                     reorder(palette)
-                } else LazyColumn(
+                } else LazyColumn(flingBehavior = pageFling(),
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
                     // The artist photo runs edge-to-edge up under the glass bar;
@@ -598,8 +615,8 @@ fun DetailScreen(
                         fullBleed = fullBleedSleeve,
                         canvas = visibleCanvas,
                         songs = songs,
-                        onPlay = { onPlay(songs) },
-                        onShuffle = { onShuffle(songs) },
+                        onPlay = startPlay,
+                        onShuffle = startShuffle,
                         // A folder's credit says where its tracks live, not who made them.
                         onArtistClick = onArtistClick.takeIf { folder == null },
                         onToggleLibrary = onToggleLibrary,
@@ -1099,7 +1116,12 @@ private fun ReleaseHeader(
             )
         }
 
-        if (songs.isNotEmpty()) {
+        // There from the moment the page opens, as Apple Music's are: a tap on
+        // Play or Shuffle before the tracks have arrived is held and carried out
+        // when they do (see the page's pending start), rather than the whole row
+        // turning up a second or two after the sleeve and title.
+        val loading = page.songs is UiState.Loading
+        if (songs.isNotEmpty() || loading) {
             // Only where YouTube said the release can be saved and the caller
             // is willing to take the write — see [onToggleLibrary].
             val library = page.library?.takeIf { onToggleLibrary != null }
@@ -1176,13 +1198,15 @@ private fun ReleaseHeader(
                     )
                 } else {
                     // Shown but greyed out for a guest, rather than leaving a
-                    // hole beside Play.
+                    // hole beside Play. While the page is still loading nobody
+                    // knows yet whether it can be saved, so it waits at full
+                    // strength instead of flashing grey and then lighting up.
                     CircleIconButton(
                         icon = BitChordIcons.Plus,
                         contentDescription = stringResource(R.string.add_to_library),
                         onClick = {},
                         size = RELEASE_SIDE_BUTTON,
-                        enabled = false,
+                        enabled = loading && onToggleLibrary != null,
                     )
                 }
             }
@@ -2467,7 +2491,7 @@ private fun ArtistShelfGridPage(
     val gridState = rememberLazyGridState()
     BoxWithConstraints(modifier.fillMaxSize().background(palette.background)) {
         val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
-        LazyVerticalGrid(
+        LazyVerticalGrid(flingBehavior = pageFling(),
             columns = GridCells.Fixed(grid.columns),
             state = gridState,
             contentPadding = PaddingValues(

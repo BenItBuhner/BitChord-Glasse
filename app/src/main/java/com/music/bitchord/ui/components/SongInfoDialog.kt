@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.pageFling
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -104,7 +106,7 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
                         Column(
                             Modifier
                                 .fillMaxSize()
-                                .verticalScroll(creditsScroll)
+                                .verticalScroll(creditsScroll, flingBehavior = pageFling())
                                 .drawWithContent {
                                     drawContent()
                                     if (creditsScroll.canScrollForward) {
