@@ -4452,7 +4452,9 @@ private fun BitChordApp(
                         // too — and the tracks arrive stamped with the album they came off, which
                         // is what the download record groups them under. Opened while the page is
                         // still loading, the sheet fetches the listing itself, as it does from a card.
-                        TopBarSlot(visible = trackPage && isReleaseDetail && hasOrMayHaveTracks) {
+                        // the same glass as the account photo (one glassEffectID, as the demo's "trail"): opening
+                        // an album morphs the photo into this ⋯ and back
+                        TopBarSlot(visible = trackPage && isReleaseDetail && hasOrMayHaveTracks, id = TRAIL_GLASS) {
                             TopBarAction(
                                 menuTrigger = true,
                                 onClick = {
@@ -4520,7 +4522,7 @@ private fun BitChordApp(
                         // controls — Apple Music leaves the profile off its album pages too —
                         // and none on Settings or the pages opened from it: those are about the
                         // account, and the photo would only reopen them.
-                        TopBarSlot(visible = !onSettingsPages && !isReleaseDetail) {
+                        TopBarSlot(visible = !onSettingsPages && !isReleaseDetail, id = TRAIL_GLASS) {
                             TopBarAccountButton(
                                 account = account,
                                 onClick = {
@@ -7225,3 +7227,6 @@ private val GlasseSegmented: @Composable (List<String>, Int, (Int) -> Unit, Modi
 private val glasseSpinner: @Composable (Modifier, androidx.compose.ui.graphics.Color) -> Unit = { modifier, color ->
     com.benitbuhner.liquidglass.GlassActivityIndicator(modifier, size = 26.dp, color = color)
 }
+
+/** The bar's last glass: the account photo on a tab, an album's ⋯ on its page (one glass that morphs between them). */
+private const val TRAIL_GLASS = "trail"

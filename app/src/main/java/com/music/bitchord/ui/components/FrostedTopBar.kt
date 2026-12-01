@@ -420,12 +420,12 @@ val LocalTopBarGlass = staticCompositionLocalOf<GlasseBackdrop?> { null }
  * glass beside it as a tab or page brings it and melts back as one takes it away; off, it simply shows or not.
  */
 @Composable
-fun TopBarSlot(visible: Boolean, content: @Composable () -> Unit) {
+fun TopBarSlot(visible: Boolean, id: Any? = null, content: @Composable () -> Unit) {
     if (LocalTopBarGlass.current != null) {
         // A menu still out of this button (a pick that leaves the page: the account menu's Settings) keeps the
         // button here until the menu has closed back into it; only then does the button melt away with its page.
         val menu = remember { SlotMenu() }
-        com.benitbuhner.liquidglass.GlassMorphItem(visible = visible || menu.out) {
+        com.benitbuhner.liquidglass.GlassMorphItem(visible = visible || menu.out, id = id) {
             CompositionLocalProvider(LocalSlotMenu provides menu, content = content)
         }
     } else if (visible) {
