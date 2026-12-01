@@ -44,7 +44,7 @@ fun ShelfRow(
     horizontalArrangement: Arrangement.Horizontal,
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
-    flingBehavior: FlingBehavior = rememberSnapFlingBehavior(lazyListState = state),
+    flingBehavior: FlingBehavior = com.music.bitchord.ui.shelfFling(state),
     content: LazyListScope.() -> Unit,
 ) {
     LocalShelfRowChrome.current.Wrap(state) {

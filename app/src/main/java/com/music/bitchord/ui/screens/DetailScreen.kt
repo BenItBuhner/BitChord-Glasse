@@ -760,7 +760,7 @@ fun DetailScreen(
                                 state = topSongsState,
                                 contentPadding = PaddingValues(horizontal = ARTIST_CONTENT_GUTTER),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                flingBehavior = rememberSnapFlingBehavior(lazyListState = topSongsState),
+                                flingBehavior = com.music.bitchord.ui.shelfFling(topSongsState),
                             ) {
                                 items(top.chunked(SONGS_PER_COLUMN)) { column ->
                                     Column(Modifier.width(columnWidth)) {
@@ -881,7 +881,7 @@ fun DetailScreen(
                         state = carouselState,
                         contentPadding = PaddingValues(horizontal = ARTIST_CONTENT_GUTTER),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        flingBehavior = rememberSnapFlingBehavior(lazyListState = carouselState),
+                        flingBehavior = com.music.bitchord.ui.shelfFling(carouselState),
                     ) {
                         items(displayItems) { item ->
                             SectionCard(

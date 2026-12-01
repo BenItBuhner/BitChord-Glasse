@@ -363,7 +363,7 @@ internal fun ReplayCardRow(
         state = rowState,
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        flingBehavior = rememberSnapFlingBehavior(lazyListState = rowState),
+        flingBehavior = com.music.bitchord.ui.shelfFling(rowState),
     ) {
         items(cards, key = { it.label }) { card ->
             ReplayCreditCard(
