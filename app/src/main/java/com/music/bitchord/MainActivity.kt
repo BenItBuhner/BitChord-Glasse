@@ -645,6 +645,8 @@ class MainActivity : AppCompatActivity() {
         // Replaces what getIntent() returns, so the extra this consumes is the
         // one that just arrived and not the one the task was started with.
         setIntent(intent)
+        // capture mode can also be switched on (or off with 0) in a running app, at the screen to record
+        if (intent.hasExtra("glasse.fixedStep")) com.benitbuhner.liquidglass.GlassMotion.fixedStep = intent.getFloatExtra("glasse.fixedStep", 0f)
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
         MusicLink.consume(intent)
