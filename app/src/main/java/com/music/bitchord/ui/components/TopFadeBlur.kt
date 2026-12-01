@@ -110,53 +110,6 @@ fun TopFadeBlur(
     )
 }
 
-/** The bottom strip's opacity: none at its head, eased in to whole by [1 - FOOT_FADE_START], then whole. */
-private val HeadFade = Brush.verticalGradient(
-    colorStops = Array(FOOT_FADE_STOPS + 1) { i ->
-        val t = i / FOOT_FADE_STOPS.toFloat()
-        val at = (1f - FOOT_FADE_START) * t
-        at to Color.Black.copy(alpha = EaseInOut.transform(t))
-    },
-)
-
-/**
- * [TopFadeBlur]'s twin at the foot of the screen: whatever scrolls down under the floating tab bar and the
- * mini player is blurred, hardest along the bottom edge and easing out to none above the bars. The same
- * variable-radius blur, page colour underneath and third-resolution sampling as the top; [height] is the
- * strip's run (the floor the bars sit on, gesture inset included).
- */
-@OptIn(ExperimentalHazeApi::class)
-@Composable
-fun BottomFadeBlur(
-    hazeState: HazeState,
-    pageColor: Color,
-    height: androidx.compose.ui.unit.Dp,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawWithContent {
-                drawContent()
-                drawRect(HeadFade, blendMode = BlendMode.DstIn)
-            }
-            .hazeEffect(state = hazeState) {
-                backgroundColor = pageColor
-                tints = emptyList()
-                blurRadius = BLUR_MAX
-                noiseFactor = 0f
-                inputScale = HazeInputScale.Fixed(0.33f)
-                progressive = HazeProgressive.verticalGradient(
-                    easing = EaseInOut,
-                    startIntensity = 0f,
-                    endIntensity = 1f,
-                )
-            },
-    )
-}
-
 /**
  * The uniform glass used by ordinary top bars.
  *

@@ -4145,8 +4145,6 @@ private fun BitChordApp(
                             (header * fadeRamp)).coerceIn(0f, 1f)
                     }
                 }
-                // Liquid Glass with progressive blur: BitChord's own top scroll edge (Haze's variable-radius
-                // blur, hardest at the top and eased out under the bar), the one Glassé's is being ported from
                 if (reduceDynamicBlur || !glassActive || !progressiveBlur) {
                     BottomFadeScrim(
                         pageColor = chromePageColor,
@@ -4199,7 +4197,6 @@ private fun BitChordApp(
                     // circles over the shared gradient — no full-width pane.
                     transparentBackdrop = true,
                     artworkPageChrome = true,
-                    scrollEdge = detail == null,
                     backButtonHazeState = hazeState,
                     trailingTitle = if (detail != null && detailActiveShelf != null) detail.title else null,
                     // Search has no large in-list header to hand the title back to —
@@ -4557,8 +4554,6 @@ private fun BitChordApp(
                     // under the tab bar.
                     pageColor = chromePageColor,
                     modifier = Modifier.align(Alignment.BottomCenter),
-                    // Liquid Glass with progressive blur: a real variable blur under the bars, like the top edge
-                    blurState = if (glassActive && progressiveBlur && !reduceDynamicBlur) hazeState else null,
                 )
 
                 // Whichever bar is drawing reports its height here, for the
