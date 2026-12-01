@@ -74,6 +74,8 @@ fun BottomFadeScrim(
      * its wash has settled into down here rather than the wash itself.
      */
     pageColor: Color = MaterialTheme.colorScheme.background,
+    /** set (Liquid Glass with progressive blur on): the floor is a real blur of the page ([BottomFadeBlur]), not a wash */
+    blurState: dev.chrisbanes.haze.HazeState? = null,
 ) {
     // The gesture bar sits below the tab pill and wants covering too, so it is
     // added on rather than being part of the fade's own run.
@@ -86,6 +88,10 @@ fun BottomFadeScrim(
         label = "bottomScrimHeight",
     )
 
+    if (blurState != null) {
+        BottomFadeBlur(blurState, pageColor, height, modifier)
+        return
+    }
     val brush = remember(pageColor) {
         Brush.verticalGradient(
             // A cubic ease-in rather than a straight ramp: the alpha then holds

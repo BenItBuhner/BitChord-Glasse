@@ -4145,16 +4145,22 @@ private fun BitChordApp(
                             (header * fadeRamp)).coerceIn(0f, 1f)
                     }
                 }
-                // Liquid Glass: Glassé's own scroll edge, drawn by the bar on every page (see
-                // FrostedTopBar's scrollEdge) — the bar's glass refracts the blurred page
-                // through it rather than showing it sharp, as iOS's buttons sit over theirs.
-                val glassEdge = glassActive && progressiveBlur && !reduceDynamicBlur
-                if (!glassEdge) {
+                // Liquid Glass with progressive blur: BitChord's own top scroll edge (Haze's variable-radius
+                // blur, hardest at the top and eased out under the bar), the one Glassé's is being ported from
+                if (reduceDynamicBlur || !glassActive || !progressiveBlur) {
                     BottomFadeScrim(
                         pageColor = chromePageColor,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .rotate(180f)
+                            .graphicsLayer { alpha = topFadeAlpha },
+                    )
+                } else {
+                    TopFadeBlur(
+                        hazeState = hazeState,
+                        pageColor = chromePageColor,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
                             .graphicsLayer { alpha = topFadeAlpha },
                     )
                 }
@@ -4193,9 +4199,7 @@ private fun BitChordApp(
                     // circles over the shared gradient — no full-width pane.
                     transparentBackdrop = true,
                     artworkPageChrome = true,
-                    scrollEdge = glassEdge || detail == null,
-                    edgeColor = chromePageColor,
-                    edgeAlpha = { if (glassEdge) topFadeAlpha else 1f },
+                    scrollEdge = detail == null,
                     backButtonHazeState = hazeState,
                     trailingTitle = if (detail != null && detailActiveShelf != null) detail.title else null,
                     // Search has no large in-list header to hand the title back to —
@@ -4553,6 +4557,8 @@ private fun BitChordApp(
                     // under the tab bar.
                     pageColor = chromePageColor,
                     modifier = Modifier.align(Alignment.BottomCenter),
+                    // Liquid Glass with progressive blur: a real variable blur under the bars, like the top edge
+                    blurState = if (glassActive && progressiveBlur && !reduceDynamicBlur) hazeState else null,
                 )
 
                 // Whichever bar is drawing reports its height here, for the
