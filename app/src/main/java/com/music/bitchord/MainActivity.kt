@@ -539,6 +539,9 @@ class MainActivity : AppCompatActivity() {
                     // bounce the way the Glassé demo's lists do, instead of Android's short, hard stop
                     com.music.bitchord.ui.LocalPageFling provides
                         if (liquidGlassEnabled) com.benitbuhner.liquidglass.rememberGlassFlingBehavior() else null,
+                    // Liquid Glass: and shelves that settle on a card glide the same way before they settle
+                    com.music.bitchord.ui.LocalShelfFling provides
+                        if (liquidGlassEnabled) GlassShelfFling else null,
                     LocalLiquidGlassEnabled provides liquidGlassEnabled,
                     // Liquid Glass: a ⋮ / ⋯ opens its menu on a hold or a drag too, and the finger picks a row (Glassé)
                     com.music.bitchord.ui.components.LocalMenuHold provides if (liquidGlassEnabled) glassMenuHold else null,
@@ -7230,3 +7233,7 @@ private val glasseSpinner: @Composable (Modifier, androidx.compose.ui.graphics.C
 
 /** The bar's last glass: the account photo on a tab, an album's ⋯ on its page (one glass that morphs between them). */
 private const val TRAIL_GLASS = "trail"
+
+/** Glassé's snapping fling for a shelf (see `LocalShelfFling`). */
+private val GlassShelfFling: @Composable (androidx.compose.foundation.lazy.LazyListState) -> androidx.compose.foundation.gestures.FlingBehavior =
+    { state -> com.benitbuhner.liquidglass.rememberGlassSnapFlingBehavior(state) }

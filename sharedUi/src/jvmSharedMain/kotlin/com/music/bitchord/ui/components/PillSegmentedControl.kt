@@ -142,7 +142,7 @@ fun PillSegmentedControl(
                                 start = { scroll.value / fadePx },
                                 end = { (scroll.maxValue - scroll.value) / fadePx },
                             )
-                            .horizontalScroll(scroll)
+                            .horizontalScroll(scroll, flingBehavior = com.music.bitchord.ui.pageFling())
                     } else {
                         Modifier
                     },

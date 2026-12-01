@@ -70,6 +70,19 @@ val LocalPullToRefreshEnabled = staticCompositionLocalOf { true }
  */
 val LocalPageFling = staticCompositionLocalOf<androidx.compose.foundation.gestures.FlingBehavior?> { null }
 
+/**
+ * How a sideways shelf that settles on a card flings. Null keeps Compose's own snapping; the
+ * phone provides Glassé's (`rememberGlassSnapFlingBehavior`) under Liquid Glass: iOS's
+ * deceleration for the glide and the kit's spring for the settle.
+ */
+val LocalShelfFling = staticCompositionLocalOf<(@Composable (androidx.compose.foundation.lazy.LazyListState) -> androidx.compose.foundation.gestures.FlingBehavior)?> { null }
+
+/** [LocalShelfFling] for [state], or Compose's own snapping. */
+@Composable
+fun shelfFling(state: androidx.compose.foundation.lazy.LazyListState): androidx.compose.foundation.gestures.FlingBehavior =
+    LocalShelfFling.current?.invoke(state)
+        ?: androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(lazyListState = state)
+
 /** [LocalPageFling], or the platform's default fling. */
 @Composable
 fun pageFling(): androidx.compose.foundation.gestures.FlingBehavior =
