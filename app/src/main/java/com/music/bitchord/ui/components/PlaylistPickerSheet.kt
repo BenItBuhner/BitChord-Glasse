@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.pageScroll
+
 import com.music.bitchord.ui.pageFling
 
 import androidx.activity.compose.BackHandler
@@ -244,9 +246,9 @@ fun PlaylistPickerSheet(
                                 modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
                             )
                         }
-                        LazyColumn(flingBehavior = pageFling(),
+                        LazyColumn(userScrollEnabled = com.music.bitchord.ui.nativeScroll(), flingBehavior = pageFling(),
                             state = listState,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).pageScroll(listState),
                             contentPadding = WindowInsets.navigationBars.asPaddingValues(),
                         ) {
                             items(shown, key = { it.playlistId }) { playlist ->

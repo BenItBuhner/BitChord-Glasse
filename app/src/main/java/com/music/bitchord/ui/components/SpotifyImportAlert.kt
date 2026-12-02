@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.pageVerticalScroll
+
 import com.music.bitchord.ui.pageFling
 
 import androidx.compose.foundation.background
@@ -128,7 +130,7 @@ fun SpotifyImportAlert(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 520.dp)
-                .verticalScroll(rememberScrollState(), flingBehavior = pageFling())
+                .pageVerticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 19.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -153,7 +155,7 @@ fun SpotifyImportAlert(
                         .heightIn(max = 200.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .verticalScroll(rememberScrollState(), flingBehavior = pageFling())
+                        .pageVerticalScroll(rememberScrollState())
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {

@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.pageVerticalScroll
+
 import com.music.bitchord.ui.pageFling
 
 import androidx.compose.animation.AnimatedVisibility
@@ -234,7 +236,7 @@ fun PlayerDrawer(
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
                 .padding(top = 10.dp, bottom = 20.dp)
-                .verticalScroll(rememberScrollState(), flingBehavior = pageFling()),
+                .pageVerticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // The grab handle every sheet here has, and the thing that says the

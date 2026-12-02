@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageScroll
+
 import com.music.bitchord.ui.pageFling
 
 import com.music.bitchord.ui.components.trackArtSize
@@ -175,9 +177,9 @@ fun HomeScreen(
         modifier = modifier,
         topInset = if (title != null) (contentPadding.calculateTopPadding() - HOME_TITLE_LIFT).coerceAtLeast(0.dp) else contentPadding.calculateTopPadding(),
     ) {
-        LazyColumn(flingBehavior = pageFling(),
+        LazyColumn(userScrollEnabled = com.music.bitchord.ui.nativeScroll(), flingBehavior = pageFling(),
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().pageScroll(listState),
             // The heading sits higher than the other tabs' first row: pull the
             // whole feed up by [HOME_TITLE_LIFT] with it.
             contentPadding = if (title != null) {

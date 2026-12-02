@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageScroll
+
 import com.music.bitchord.ui.pageFling
 
 import com.music.bitchord.R
@@ -47,9 +49,9 @@ fun HistoryScreen(
     isPlaying: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(flingBehavior = pageFling(),
+    LazyColumn(userScrollEnabled = com.music.bitchord.ui.nativeScroll(), flingBehavior = pageFling(),
         state = listState,
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().pageScroll(listState),
         contentPadding = contentPadding,
     ) {
         when (state) {

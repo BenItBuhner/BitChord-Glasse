@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageVerticalScroll
+
 import com.music.bitchord.ui.pageFling
 
 import com.music.bitchord.ui.components.AppSheet
@@ -512,7 +514,7 @@ fun ListenTogetherScreen(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState(), flingBehavior = pageFling())
+            .pageVerticalScroll(rememberScrollState())
             .padding(contentPadding),
     ) {
         SettingsPageTitle(stringResource(R.string.listen_together))
@@ -1134,7 +1136,7 @@ private fun PartyActivityList(entries: List<PartyActivity>) {
                 .fillMaxWidth()
                 .height(156.dp)
                 .background(MaterialTheme.colorScheme.surface)
-                .verticalScroll(logScroll, flingBehavior = pageFling())
+                .pageVerticalScroll(logScroll)
                 .padding(horizontal = ROW_INSET, vertical = 8.dp),
         ) {
             entries.forEach { entry ->

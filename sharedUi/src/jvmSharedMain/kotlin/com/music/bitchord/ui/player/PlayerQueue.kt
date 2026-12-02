@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.pageScroll
+
 import com.music.bitchord.ui.pageFling
 
 import com.music.bitchord.ui.components.trackArtSize
@@ -548,7 +550,7 @@ internal fun InlineQueue(
                 .fillMaxWidth()
                 .bleedHorizontally(PLAYER_GUTTER),
         ) {
-            LazyColumn(flingBehavior = pageFling(),
+            LazyColumn(userScrollEnabled = com.music.bitchord.ui.nativeScroll(), flingBehavior = pageFling(),
                 state = listState,
                 // Keep queue content at its scroll bounds without a separate elastic translation.
                 overscrollEffect = null,
@@ -563,7 +565,7 @@ internal fun InlineQueue(
                     // Without this the sheet treats the list's leftover scroll as a
                     // drag on itself and slides the whole player away.
                     .nestedScroll(keepScroll)
-                    .then(if (collapsePlayerOnScroll) Modifier.nestedScroll(controlsOnScroll) else Modifier),
+                    .then(if (collapsePlayerOnScroll) Modifier.nestedScroll(controlsOnScroll) else Modifier).pageScroll(listState),
                 contentPadding = PaddingValues(start = PLAYER_GUTTER, end = PLAYER_GUTTER, bottom = footerHeight + playerDeckInset),
             ) {
                 queueHeadingItem(

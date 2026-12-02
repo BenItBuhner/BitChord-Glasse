@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.pageHorizontalScroll
+
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -142,7 +144,7 @@ fun PillSegmentedControl(
                                 start = { scroll.value / fadePx },
                                 end = { (scroll.maxValue - scroll.value) / fadePx },
                             )
-                            .horizontalScroll(scroll, flingBehavior = com.music.bitchord.ui.pageFling())
+                            .pageHorizontalScroll(scroll)
                     } else {
                         Modifier
                     },

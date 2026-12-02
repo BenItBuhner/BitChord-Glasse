@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.pageScroll
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -48,8 +50,8 @@ fun ShelfRow(
     content: LazyListScope.() -> Unit,
 ) {
     LocalShelfRowChrome.current.Wrap(state) {
-        LazyRow(
-            modifier = modifier,
+        LazyRow(userScrollEnabled = com.music.bitchord.ui.nativeScroll(),
+            modifier = modifier.pageScroll(state, horizontal = true),
             state = state,
             contentPadding = contentPadding,
             horizontalArrangement = horizontalArrangement,

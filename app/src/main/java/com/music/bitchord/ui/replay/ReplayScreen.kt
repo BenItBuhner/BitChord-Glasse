@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.replay
 
+import com.music.bitchord.ui.pageScroll
+
 import com.music.bitchord.ui.pageFling
 
 import androidx.compose.animation.animateColorAsState
@@ -171,9 +173,9 @@ fun ReplayScreen(
         val textColor = if (dark) Color.White else Color.Black
         val textVariant = if (dark) Color.White.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.55f)
 
-        LazyColumn(flingBehavior = pageFling(),
+        LazyColumn(userScrollEnabled = com.music.bitchord.ui.nativeScroll(), flingBehavior = pageFling(),
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().pageScroll(listState),
             contentPadding = contentPadding,
         ) {
             item("heading") { Heading(state, onPeriodChange, dark) }
@@ -358,8 +360,8 @@ internal fun ReplayCardRow(
     contentPadding: PaddingValues = PaddingValues(horizontal = PAGE_GUTTER + 4.dp),
 ) {
     val rowState = rememberLazyListState()
-    LazyRow(
-        modifier = modifier,
+    LazyRow(userScrollEnabled = com.music.bitchord.ui.nativeScroll(),
+        modifier = modifier.pageScroll(rowState, horizontal = true),
         state = rowState,
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

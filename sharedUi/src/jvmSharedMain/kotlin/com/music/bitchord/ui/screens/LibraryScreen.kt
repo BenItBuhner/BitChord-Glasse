@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageScroll
+
 import com.music.bitchord.ui.pageFling
 
 import com.music.bitchord.sharedui.resources.*
@@ -130,9 +132,9 @@ fun LibraryScreen(
         modifier = modifier,
         topInset = contentPadding.calculateTopPadding(),
     ) {
-        LazyColumn(flingBehavior = pageFling(),
+        LazyColumn(userScrollEnabled = com.music.bitchord.ui.nativeScroll(), flingBehavior = pageFling(),
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().pageScroll(listState),
             contentPadding = contentPadding,
         ) {
             if (showTitle) {
@@ -444,13 +446,13 @@ fun LibraryGridPage(
     val sortedShelf = shelf.pinnedFirst(pinnedPlaylists).sortedForLibrary(librarySort)
     BoxWithConstraints(modifier.fillMaxSize()) {
         val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
-        LazyVerticalGrid(flingBehavior = pageFling(),
+        LazyVerticalGrid(userScrollEnabled = com.music.bitchord.ui.nativeScroll(), flingBehavior = pageFling(),
             columns = GridCells.Fixed(grid.columns),
             state = gridState,
             contentPadding = contentPadding,
             horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
             verticalArrangement = Arrangement.spacedBy(20.dp),
-            modifier = Modifier.padding(horizontal = PAGE_GUTTER),
+            modifier = Modifier.padding(horizontal = PAGE_GUTTER).pageScroll(gridState),
         ) {
             if (onNewPlaylist != null) {
                 item(key = "leading") {
