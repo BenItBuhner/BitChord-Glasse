@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.pageScroll
+
 import com.music.bitchord.ui.pageFling
 
 import androidx.appcompat.app.AppCompatDelegate
@@ -167,7 +169,8 @@ fun TranslationLanguageDialog(
             SearchField(query = query, onQueryChange = { query = it })
             AlertRule()
 
-            LazyColumn(flingBehavior = pageFling(), modifier = Modifier.heightIn(max = LIST_MAX_HEIGHT)) {
+            val pageListState = androidx.compose.foundation.lazy.rememberLazyListState()
+            LazyColumn(state = pageListState, userScrollEnabled = com.music.bitchord.ui.nativeScroll(), flingBehavior = pageFling(), modifier = Modifier.heightIn(max = LIST_MAX_HEIGHT).pageScroll(pageListState)) {
                 // Only with an empty field: it is the default rather than a
                 // language, so it has no name to match and filtering it in on a
                 // near-miss would be noise.

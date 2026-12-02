@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageVerticalScroll
+
 import com.music.bitchord.ui.pageFling
 
 import android.app.Activity
@@ -176,7 +178,7 @@ fun DriveBackupScreen(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState(), flingBehavior = pageFling())
+            .pageVerticalScroll(rememberScrollState())
             .padding(contentPadding),
     ) {
         SettingsPageTitle(stringResource(R.string.drive_backup_title))

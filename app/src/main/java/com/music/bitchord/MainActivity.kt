@@ -87,6 +87,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.LocalOverscrollFactory
+import com.benitbuhner.liquidglass.glassScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.ArrowDownward
@@ -539,9 +540,10 @@ class MainActivity : AppCompatActivity() {
                     // bounce the way the Glassé demo's lists do, instead of Android's short, hard stop
                     com.music.bitchord.ui.LocalPageFling provides
                         if (liquidGlassEnabled) com.benitbuhner.liquidglass.rememberGlassFlingBehavior() else null,
-                    // Liquid Glass: and shelves that settle on a card glide the same way before they settle
-                    com.music.bitchord.ui.LocalShelfFling provides
-                        if (liquidGlassEnabled) GlassShelfFling else null,
+                    // Liquid Glass: every list, grid, shelf and scrolling page scrolls with Glassé's glassScroll, the
+                    // Glassé demo's own scroller (the finger moves the content from where it went down, the demo's
+                    // fling, rubber band and bounce), not Compose's scrolling with a fling and a bounce bolted on
+                    com.music.bitchord.ui.LocalPageScroll provides if (liquidGlassEnabled) GlassPageScroll else null,
                     LocalLiquidGlassEnabled provides liquidGlassEnabled,
                     // Liquid Glass: a ⋮ / ⋯ opens its menu on a hold or a drag too, and the finger picks a row (Glassé)
                     com.music.bitchord.ui.components.LocalMenuHold provides if (liquidGlassEnabled) glassMenuHold else null,
@@ -7236,6 +7238,6 @@ private val glasseSpinner: @Composable (Modifier, androidx.compose.ui.graphics.C
 /** The bar's last glass: the account photo on a tab, an album's ⋯ on its page (one glass that morphs between them). */
 private const val TRAIL_GLASS = "trail"
 
-/** Glassé's snapping fling for a shelf (see `LocalShelfFling`). */
-private val GlassShelfFling: @Composable (androidx.compose.foundation.lazy.LazyListState) -> androidx.compose.foundation.gestures.FlingBehavior =
-    { state -> com.benitbuhner.liquidglass.rememberGlassSnapFlingBehavior(state) }
+/** Glassé's scrolling for every scroller (see `LocalPageScroll`). */
+private val GlassPageScroll: @Composable (androidx.compose.foundation.gestures.ScrollableState, Boolean, androidx.compose.foundation.interaction.MutableInteractionSource?) -> Modifier =
+    { state, horizontal, drags -> Modifier.glassScroll(state, horizontal = horizontal, interactionSource = drags) }

@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.pageVerticalScroll
+
 import com.music.bitchord.ui.pageFling
 
 import androidx.compose.foundation.background
@@ -265,7 +267,7 @@ fun UpdateAvailableDialog(
                         modifier = Modifier
                             .padding(top = 4.dp)
                             .heightIn(max = NOTES_MAX_HEIGHT)
-                            .verticalScroll(rememberScrollState(), flingBehavior = pageFling()),
+                            .pageVerticalScroll(rememberScrollState()),
                     ) {
                         // RichText's Material3 Text leans on LocalContentColor,
                         // which nothing here provides — this card is a plain
@@ -420,7 +422,7 @@ private fun UpdateDetails(state: AppUpdateChecker.DownloadState, notes: String?)
                 modifier = Modifier
                     .padding(top = 4.dp)
                     .heightIn(max = NOTES_MAX_HEIGHT)
-                    .verticalScroll(rememberScrollState(), flingBehavior = pageFling()),
+                    .pageVerticalScroll(rememberScrollState()),
             ) {
                 CompositionLocalProvider(LocalContentColor provides label) {
                     RichText(style = RichTextStyle.Default) { Markdown(notes) }

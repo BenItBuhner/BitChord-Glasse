@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageScroll
+
 import com.music.bitchord.ui.pageFling
 
 import com.music.bitchord.ui.components.trackArtSize
@@ -260,9 +262,9 @@ fun SearchScreen(
             }
         }
 
-        LazyColumn(flingBehavior = pageFling(),
+        LazyColumn(userScrollEnabled = com.music.bitchord.ui.nativeScroll(), flingBehavior = pageFling(),
             state = listState,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.weight(1f).fillMaxWidth().pageScroll(listState),
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
         ) {
             when {

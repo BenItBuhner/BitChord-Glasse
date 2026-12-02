@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageVerticalScroll
+
+import com.music.bitchord.ui.pageHorizontalScroll
+
 import com.music.bitchord.ui.pageFling
 
 import com.music.bitchord.ui.components.AppAlertRole
@@ -463,7 +467,7 @@ fun SettingsScreen(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(scrollState, flingBehavior = pageFling())
+            .pageVerticalScroll(scrollState)
             .padding(contentPadding),
     ) {
         SettingsPageTitle(stringResource(section?.title ?: R.string.settings))
@@ -1886,7 +1890,7 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState(), flingBehavior = pageFling())
+                        .pageHorizontalScroll(rememberScrollState())
                         .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -3201,7 +3205,7 @@ fun SettingsChoicePage(
     Column(
         modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState(), flingBehavior = pageFling())
+            .pageVerticalScroll(rememberScrollState())
             .padding(contentPadding),
     ) {
         SettingsPageTitle(stringResource(choice.title))

@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.pageScroll
+
 import com.music.bitchord.ui.pageFling
 
 import androidx.compose.animation.AnimatedContent
@@ -1897,8 +1899,10 @@ internal fun LyricsPanel(
     val glowing = !reduceAnimation && !reduceDynamicBlur && lyricsBlur &&
         renderEffectBlurSupported
 
+    // Liquid Glass scrolls the list itself (Glassé's glassScroll) and reports its drags here
+    val glassDrags = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     LaunchedEffect(listState) {
-        listState.interactionSource.interactions.collect { interaction ->
+        kotlinx.coroutines.flow.merge(listState.interactionSource.interactions, glassDrags.interactions).collect { interaction ->
             if (interaction is DragInteraction.Start) {
                 // Suspends the panel's own following, and nothing more. Which
                 // way the drag is going is what decides the controls now — see
@@ -2070,7 +2074,7 @@ internal fun LyricsPanel(
         return
     }
 
-    LazyColumn(flingBehavior = pageFling(),
+    LazyColumn(userScrollEnabled = com.music.bitchord.ui.nativeScroll(), flingBehavior = pageFling(),
         state = listState,
         modifier = modifier
             .bleedHorizontally(PLAYER_GUTTER)
@@ -2081,7 +2085,7 @@ internal fun LyricsPanel(
             // below takes taps at the initial pass, so while a pick is open it
             // would swallow every choice before the row ever saw it.
             .revealLyricsControlsOnTap(!controlsOpen && !picking, onBottomHalfTap)
-            .fadingEdges(),
+            .fadingEdges().pageScroll(listState, drags = glassDrags),
         // Each row carries GLOW_ROOM of its own inset for the halo, so the
         // list hands that much back — otherwise the lines would sit a glow's
         // width further apart and further in than they used to.

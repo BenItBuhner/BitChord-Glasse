@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageVerticalScroll
+
 import com.music.bitchord.ui.pageFling
 
 import androidx.compose.foundation.clickable
@@ -73,7 +75,7 @@ fun SpotifyCanvasAuthScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .padding(16.dp)
-                .verticalScroll(rememberScrollState(), flingBehavior = pageFling())
+                .pageVerticalScroll(rememberScrollState())
         ) {
             Text(
                 text = stringResource(R.string.spotify_canvas_setup_description),

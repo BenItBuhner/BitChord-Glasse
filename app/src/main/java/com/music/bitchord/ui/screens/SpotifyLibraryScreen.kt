@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageScroll
+
 import com.music.bitchord.ui.pageFling
 
 import androidx.compose.foundation.clickable
@@ -80,8 +82,9 @@ fun SpotifyLibraryScreen(
         loading = false
     }
 
-    LazyColumn(flingBehavior = pageFling(),
-        modifier = modifier.fillMaxSize(),
+    val pageListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    LazyColumn(state = pageListState, userScrollEnabled = com.music.bitchord.ui.nativeScroll(), flingBehavior = pageFling(),
+        modifier = modifier.fillMaxSize().pageScroll(pageListState),
         contentPadding = contentPadding,
     ) {
         item {

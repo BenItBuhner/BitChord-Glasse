@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageScroll
+
 import com.music.bitchord.ui.pageFling
 
 import com.music.bitchord.ui.components.trackArtSize
@@ -597,9 +599,9 @@ fun DetailScreen(
 
                 if (reorder != null) {
                     reorder(palette)
-                } else LazyColumn(flingBehavior = pageFling(),
+                } else LazyColumn(userScrollEnabled = com.music.bitchord.ui.nativeScroll(), flingBehavior = pageFling(),
                     state = listState,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().pageScroll(listState),
                     // The artist photo runs edge-to-edge up under the glass bar;
                     // a release header clears the bar itself, see [ReleaseHeader].
                     contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
@@ -756,7 +758,7 @@ fun DetailScreen(
                         BoxWithConstraints {
                             val columnWidth = trackColumnWidth(maxWidth)
                             val topSongsState = rememberLazyListState()
-                            LazyRow(
+                            LazyRow(userScrollEnabled = com.music.bitchord.ui.nativeScroll(), modifier = Modifier.pageScroll(topSongsState, horizontal = true), 
                                 state = topSongsState,
                                 contentPadding = PaddingValues(horizontal = ARTIST_CONTENT_GUTTER),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -877,7 +879,7 @@ fun DetailScreen(
                         horizontalPadding = ARTIST_CONTENT_GUTTER,
                     )
                     val carouselState = rememberLazyListState()
-                    LazyRow(
+                    LazyRow(userScrollEnabled = com.music.bitchord.ui.nativeScroll(), modifier = Modifier.pageScroll(carouselState, horizontal = true), 
                         state = carouselState,
                         contentPadding = PaddingValues(horizontal = ARTIST_CONTENT_GUTTER),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -2491,7 +2493,7 @@ private fun ArtistShelfGridPage(
     val gridState = rememberLazyGridState()
     BoxWithConstraints(modifier.fillMaxSize().background(palette.background)) {
         val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
-        LazyVerticalGrid(flingBehavior = pageFling(),
+        LazyVerticalGrid(userScrollEnabled = com.music.bitchord.ui.nativeScroll(), flingBehavior = pageFling(),
             columns = GridCells.Fixed(grid.columns),
             state = gridState,
             contentPadding = PaddingValues(
@@ -2502,7 +2504,7 @@ private fun ArtistShelfGridPage(
             verticalArrangement = Arrangement.spacedBy(20.dp),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = PAGE_GUTTER),
+                .padding(horizontal = PAGE_GUTTER).pageScroll(gridState),
         ) {
             items(shelf.items, key = { it.browseId ?: it.videoId ?: it.title }) { item ->
                 SectionCard(

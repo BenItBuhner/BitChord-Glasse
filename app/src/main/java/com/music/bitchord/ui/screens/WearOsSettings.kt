@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.pageVerticalScroll
+
 import com.music.bitchord.ui.pageFling
 
 import com.music.bitchord.ui.icons.SfIcons
@@ -97,7 +99,7 @@ fun WearOsScreen(contentPadding: PaddingValues, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState(), flingBehavior = pageFling())
+            .pageVerticalScroll(rememberScrollState())
             .padding(contentPadding),
     ) {
         SettingsPageTitle(
