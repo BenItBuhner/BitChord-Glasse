@@ -75,6 +75,7 @@ jobs:
         with:
           name: bitchord-tv-dev-debug
           path: tv/build/outputs/apk/dev/debug/*universal*.apk
+          retention-days: 1
 
       - name: Upload build reports
         if: failure()
@@ -82,3 +83,4 @@ jobs:
         with:
           name: tv-build-reports
           path: tv/build/reports/
+          retention-days: 1
