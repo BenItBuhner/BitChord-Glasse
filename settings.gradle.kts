@@ -12,6 +12,10 @@ dependencyResolutionManagement {
         mavenCentral()
         // NewPipeExtractor is published via JitPack.
         maven("https://jitpack.io")
+        // -Pglasse.mavenLocal: take Glassé from ~/.m2 (publishToMavenLocal in Glasse/packages/android) instead of JitPack.
+        if (providers.gradleProperty("glasse.mavenLocal").isPresent) {
+            mavenLocal { content { includeGroup("com.github.BenItBuhner.Glasse") } }
+        }
     }
 }
 

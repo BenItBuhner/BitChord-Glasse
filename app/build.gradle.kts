@@ -92,6 +92,16 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+        // -Pbitchord.oboeDir / -Pbitchord.libusbDir: build the native audio libraries from local sources
+        // where GitHub's release archives can't be downloaded.
+        externalNativeBuild {
+            cmake {
+                for ((name, key) in listOf("oboe" to "OBOE", "libusb" to "LIBUSB")) {
+                    providers.gradleProperty("bitchord.${name}Dir").orNull?.let { arguments += "-DFETCHCONTENT_SOURCE_DIR_$key=$it" }
+                }
+            }
+        }
+
         // Last.fm credentials are supplied locally and never committed.
         buildConfigField("String", "LASTFM_API_KEY", "\"${lastfmApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "LASTFM_SECRET", "\"${lastfmSecret.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
@@ -296,7 +306,7 @@ dependencies {
     implementation(project(":shared"))
     implementation(project(":sharedUi"))
     // Liquid Glass: Glassé's Compose library (github.com/BenItBuhner/Glasse), from JitPack.
-    implementation("com.github.BenItBuhner.Glasse:liquidglass:8ea96b4a09")
+    implementation("com.github.BenItBuhner.Glasse:liquidglass:41b40e8a08")
 
     // ---- Compose (Material 3) ----
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
