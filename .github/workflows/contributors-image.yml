@@ -3,12 +3,9 @@ name: Contributors Image
 # Redraws the README's contributor grid. The image lives on its own
 # `contributors` branch because main only takes pull requests, so a bot
 # commit there is rejected.
+# BitChord-Glasse: manual only, Actions cost money (never rely on CI).
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-  schedule:
-    - cron: '0 3 * * *'
 
 permissions:
   contents: write

@@ -1,9 +1,8 @@
 name: Check
 
+# BitChord-Glasse: manual only, Actions cost money (never rely on CI).
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: check-${{ github.workflow }}-${{ github.ref }}

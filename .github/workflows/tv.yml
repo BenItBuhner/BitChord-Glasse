@@ -3,32 +3,9 @@ name: TV
 # The Android TV app builds from the phone app's sources (see tv/README.md), so
 # a change under app/, shared/, sharedUi/ or native/ can break it as easily as
 # one under tv/.
+# BitChord-Glasse: manual only, Actions cost money (never rely on CI).
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tv/**'
-      - 'app/**'
-      - 'shared/**'
-      - 'sharedUi/**'
-      - 'native/**'
-      - 'build.gradle.kts'
-      - 'settings.gradle.kts'
-      - 'gradle.properties'
-      - 'gradle/**'
-      - '.github/workflows/tv.yml'
-  pull_request:
-    paths:
-      - 'tv/**'
-      - 'app/**'
-      - 'shared/**'
-      - 'sharedUi/**'
-      - 'native/**'
-      - 'build.gradle.kts'
-      - 'settings.gradle.kts'
-      - 'gradle.properties'
-      - 'gradle/**'
-      - '.github/workflows/tv.yml'
+  workflow_dispatch:
 
 concurrency:
   group: tv-${{ github.workflow }}-${{ github.ref }}
