@@ -1,8 +1,7 @@
 name: Android Release APK
 
+# BitChord-Glasse: manual only, Actions cost money (never rely on CI).
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 jobs:
